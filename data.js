@@ -54,14 +54,34 @@ window.OMC_DATA = {
      voce: la sezione di default.
      eccezioni: canzoni in cui la persona canta un'altra parte.
        Si può indicare una sezione ("contralti") oppure l'id esatto di una traccia.
-     ⚠️ Nomi di ESEMPIO: sostituiscili con la lista vera del coro.
+     Esempio con eccezione: { nome: "Giada", voce: "mezzi", eccezioni: { "mama": "contralti" } }
      ----------------------------------------------------------------------- */
   persone: [
-    { nome: "Esempio Mezzo",     voce: "mezzi",     eccezioni: { "mama": "contralti", "everywhere": "contralti" } },
-    { nome: "Esempio Soprano",   voce: "soprani" },
-    { nome: "Esempio Contralto", voce: "contralti" },
-    { nome: "Esempio Tenore",    voce: "tenori" },
-    { nome: "Esempio Basso",     voce: "bassi" }
+    { nome: "Ale", voce: "bassi" },
+    { nome: "Nicolò", voce: "bassi" },
+    { nome: "Samu", voce: "bassi" },
+    { nome: "Alberto", voce: "bassi" },
+    { nome: "Edo", voce: "bassi" },
+    { nome: "Matteo", voce: "tenori" },
+    { nome: "Francesco", voce: "tenori" },
+    { nome: "Luca", voce: "tenori" },
+    { nome: "Sm", voce: "tenori" },
+    { nome: "Leslye", voce: "contralti" },
+    { nome: "Franci", voce: "contralti" },
+    { nome: "Grazia", voce: "contralti" },
+    { nome: "Maria Grazia", voce: "contralti" },
+    { nome: "Ilaria", voce: "contralti" },
+    { nome: "Patrizia", voce: "contralti" },
+    { nome: "Giada", voce: "mezzi" },
+    { nome: "Silvia", voce: "mezzi" },
+    { nome: "Clarissa", voce: "mezzi" },
+    { nome: "Chantal", voce: "mezzi" },
+    { nome: "Arianna", voce: "mezzi" },
+    { nome: "Sandra", voce: "mezzi" },
+    { nome: "Rosy", voce: "mezzi" },
+    { nome: "Emma", voce: "soprani" },
+    { nome: "Monica M", voce: "soprani" },
+    { nome: "Bea", voce: "soprani" }
   ],
 
   /* -----------------------------------------------------------------------
