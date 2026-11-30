@@ -320,7 +320,7 @@ svg { fill: currentColor; }
 .player.drive-mode .player-info { grid-area: auto; }
 .player-fallback { padding: 0 12px 10px; }
 .fb-frame { border-radius: 14px; overflow: hidden; background: #202124; }
-.fb-frame iframe { display: block; width: 100%; height: 112px; border: 0; }
+.fb-frame iframe { display: block; width: 100%; height: 150px; border: 0; }
 .fb-text { font-size: 0.75rem; color: var(--faint); margin-top: 6px; text-align: right; }
 .fb-text a { color: var(--muted); }
 
