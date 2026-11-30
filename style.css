@@ -31,7 +31,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
-body.has-player { padding-bottom: 120px; }
+body.has-player { padding-bottom: calc(var(--player-h, 110px) + 20px); }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 a { color: inherit; }
 svg { fill: currentColor; }
@@ -182,7 +182,7 @@ svg { fill: currentColor; }
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: var(--c); opacity: 0.85;
 }
-.song.empty { opacity: 0.75; }
+.song.empty .song-title { color: var(--muted); }
 .song.empty::before { opacity: 0.3; }
 .song.now { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 8%, var(--card)); }
 
@@ -318,8 +318,85 @@ svg { fill: currentColor; }
   .player-controls { grid-area: controls; }
   .player-extra { grid-area: extra; justify-content: space-between; }
   .player-controls .icon-btn { width: 36px; height: 36px; }
-  body.has-player { padding-bottom: 150px; }
   .me-text { display: none; }
   .me { padding: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------------- Controlli canzone: select + solista ---------------- */
+.song-controls { display: flex; align-items: center; gap: 8px; margin: 14px 0 0 38px; flex-wrap: wrap; }
+.track-select {
+  position: relative; display: inline-flex; align-items: center;
+  min-width: 0; flex: 0 1 260px;
+  border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, rgba(255, 255, 255, 0.03));
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.track-select:hover { background: color-mix(in srgb, var(--c) 18%, rgba(255, 255, 255, 0.03)); }
+.track-select:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
+.track-select .dot { position: absolute; left: 13px; width: 8px; height: 8px; box-shadow: none; pointer-events: none; }
+.track-select select {
+  -webkit-appearance: none; appearance: none; width: 100%;
+  background: transparent; border: 0; outline: 0; color: var(--text);
+  font: inherit; font-size: 0.9rem; font-weight: 600;
+  padding: 10px 34px 10px 30px; cursor: pointer; text-overflow: ellipsis;
+}
+.track-select select option { background: #1d181b; color: var(--text); font-weight: 500; }
+.track-select .chev { position: absolute; right: 9px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+
+.solo-btn {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  padding: 9px 13px; border-radius: 12px; font-size: 0.86rem; font-weight: 600;
+  color: var(--muted); border: 1px dashed rgba(255, 255, 255, 0.18); background: transparent;
+  transition: all 0.15s ease;
+}
+.solo-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.solo-btn:hover { color: var(--text); border-color: rgba(255, 201, 77, 0.6); }
+.solo-btn.on { color: #1b1305; background: #ffc94d; border: 1px solid #ffc94d; box-shadow: 0 6px 18px rgba(255, 201, 77, 0.25); }
+.solo-btn.on svg { fill: currentColor; stroke: none; }
+.solo-badge { color: #ffc94d; font-size: 0.9em; margin-left: 2px; }
+.solo-count { color: #ffc94d; }
+.song.is-solo { border-color: rgba(255, 201, 77, 0.28); }
+
+.lyr-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+  background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--card-b);
+  transition: all 0.15s ease;
+}
+.lyr-btn svg { width: 16px; height: 16px; }
+.lyr-btn:hover { border-color: var(--accent2); background: rgba(237, 109, 125, 0.12); }
+.links { align-items: center; gap: 8px; flex-wrap: wrap; }
+.links a.folder-link { border: 0; font-size: 0.8rem; color: var(--faint); padding: 0 4px; }
+
+/* ---------------- Vista testo ---------------- */
+body.lyrics-mode { padding-bottom: 0; }
+.lyrics {
+  --pb: 0px;
+  max-width: 900px; margin: 0 auto; height: 100vh; height: 100dvh;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 12px calc(var(--pb) + 10px);
+}
+body.has-player .lyrics { --pb: calc(var(--player-h, 110px) + 10px); }
+.lyrics-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.back-btn { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--card); border: 1px solid var(--card-b); }
+.back-btn svg { width: 24px; height: 24px; }
+.back-btn:hover { border-color: var(--accent2); }
+.lyrics-title { flex: 1; min-width: 160px; }
+.lyrics-title h1 { margin: 0; font-family: var(--serif); font-size: clamp(1.25rem, 4vw, 1.7rem); font-weight: 700; line-height: 1.15; }
+.lyrics-bar .track-select { flex: 0 1 240px; }
+.mat-tabs { display: flex; gap: 6px; }
+.mat-tab { padding: 7px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; color: var(--muted); background: var(--card); border: 1px solid var(--card-b); }
+.mat-tab.active { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
+.lyrics-frame { position: relative; flex: 1; min-height: 240px; border-radius: 18px; overflow: hidden; background: #f4f2f3; border: 1px solid var(--card-b); }
+.lyrics-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.frame-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #8a8287; font-size: 0.9rem; }
+.lyrics-foot { text-align: right; font-size: 0.78rem; }
+.lyrics-foot a { color: var(--faint); }
+
+@media (max-width: 560px) {
+  .song-controls { margin-left: 0; }
+  .track-select { flex: 1 1 auto; }
+  .lyrics-bar .track-select { flex: 1 1 100%; order: 3; }
+  .lyrics { padding: 10px 10px calc(var(--pb) + 8px); }
+}

@@ -59,10 +59,17 @@ Ogni file su Drive ha un ID. È la parte del link tra `/d/` e `/view`:
 ## Come sceglie la traccia
 Per ogni canzone, in quest'ordine:
 1. la traccia scelta a mano dalla persona su questo dispositivo;
+1. la traccia "Solista", se la persona si è segnata come solista;
 2. l'eccezione impostata in `data.js`;
 3. la traccia della sua sezione;
 4. una sezione vicina, se manca la sua (per esempio mezzi → soprani → contralti; si configura in `ripiego`);
 5. la prima traccia disponibile.
+
+## Funzioni per chi studia
+- **Traccia:** un menu a tendina in ogni canzone. Il segno ✓ indica la traccia di default per la tua voce.
+- **Sono solista:** si attiva canzone per canzone ed è personale, quindi più persone possono essere soliste nello stesso brano. Se la canzone ha una traccia "Solista", parte quella.
+- **Testo + audio:** toccando "Testo", "Partitura" o "Accordi" si apre una pagina con il PDF del Drive e il player sotto. Da lì si può anche cambiare traccia senza perdere il punto.
+- **Studiata:** la casella aggiorna la barra di avanzamento della scaletta.
 
 ## Da sapere
 - **Audio**: i file restano su Drive e il sito li riproduce direttamente. Se un browser non ci riesce, al loro posto compare il player di Google Drive. I file devono essere condivisi con "Chiunque abbia il link", come lo è già la cartella OMC.

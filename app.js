@@ -11,7 +11,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------------- Stato salvato sul dispositivo ---------------- */
-  const blank = { utente: null, ospiteVoce: null, voceOverride: {}, scelte: {}, studiate: {}, velocita: 1 };
+  const blank = { utente: null, ospiteVoce: null, voceOverride: {}, scelte: {}, studiate: {}, solista: {}, velocita: 1 };
   let S = load();
   function load() {
     try { return Object.assign({}, blank, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); }
@@ -27,13 +27,29 @@
     return S.voceOverride[userKey()] || (person() && person().voce) || S.ospiteVoce || D.sezioni[0].id;
   }
   const voiceColor = (v) => (SEZ[v] ? SEZ[v].colore : "#8b8798");
-  const trackColor = (t) => (t.voci && t.voci.length ? voiceColor(t.voci[0]) : "#8b8798");
+  const SOLO_COLOR = "#ffc94d";
+  const isSoloTrack = (t) => /solist/i.test(t.nome);
+  const trackColor = (t) => (!t ? "#6d687c" : isSoloTrack(t) ? SOLO_COLOR : t.voci && t.voci.length ? voiceColor(t.voci[0]) : "#8b8798");
+
+  /* ---------------- Solista (personale, più persone possono esserlo) ---------------- */
+  const isSolo = (songId) => !!(S.solista[userKey()] || {})[songId];
+  function toggleSolo(songId) {
+    const k = userKey();
+    S.solista[k] = S.solista[k] || {};
+    if (S.solista[k][songId]) delete S.solista[k][songId];
+    else S.solista[k][songId] = true;
+    save();
+  }
 
   /* ---------------- Scelta della traccia ---------------- */
   function defaultTrack(songId) {
     const song = D.canzoni[songId];
     const tr = song.tracce || [];
     if (!tr.length) return { track: null, why: "nessuna" };
+    if (isSolo(songId)) {
+      const solo = tr.find(isSoloTrack);
+      if (solo) return { track: solo, why: "solista" };
+    }
     const p = person();
     const exc = p && p.eccezioni && p.eccezioni[songId];
     if (exc) {
@@ -69,6 +85,17 @@
     else S.scelte[k][songId] = trackId;
     save();
   }
+  function hintFor(ch) {
+    return ({
+      voce: "la tua voce",
+      eccezione: "la tua parte in questo brano",
+      solista: "traccia del solista",
+      ripiego: "non c'è la traccia della tua sezione",
+      assente: "nessuna traccia per la tua sezione",
+      generica: "traccia unica per tutti",
+      scelta: "scelta da te"
+    })[ch.why] || "";
+  }
 
   /* ---------------- Studiate ---------------- */
   const isStudied = (songId) => !!(S.studiate[userKey()] || {})[songId];
@@ -95,13 +122,24 @@
     return "Passata";
   }
   const scalette = D.scalette.slice().sort((a, b) => a.data.localeCompare(b.data));
+  const hashName = () => decodeURIComponent(location.hash.slice(1));
   function defaultScaletta() {
-    const fromHash = decodeURIComponent(location.hash.slice(1));
-    if (scalette.some((s) => s.data === fromHash)) return fromHash;
+    const h = hashName();
+    if (scalette.some((s) => s.data === h)) return h;
     const next = scalette.find((s) => daysTo(s.data) >= 0);
     return (next || scalette[scalette.length - 1] || {}).data;
   }
   let currentScaletta = defaultScaletta();
+
+  /* ---------------- Vista testo: #testo-<id canzone> ---------------- */
+  function lyricsSong() {
+    const h = hashName();
+    if (!h.startsWith("testo-")) return null;
+    const id = h.slice(6);
+    return D.canzoni[id] && (D.canzoni[id].materiali || []).length ? id : null;
+  }
+  let lyricsMat = 0;
+  let openedFromApp = false;
 
   /* ---------------- Drive ---------------- */
   const audioUrl = (id) => "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id);
@@ -115,7 +153,10 @@
   const app = $("#app");
 
   function render() {
+    const lid = lyricsSong();
+    document.body.classList.toggle("lyrics-mode", !!(lid && isLogged()));
     if (!isLogged()) { S.utente = null; renderLogin(); }
+    else if (lid) renderLyrics(lid);
     else renderMain();
     syncPlayingMarks();
   }
@@ -191,6 +232,7 @@
 
     const songs = sc.canzoni.filter((id) => D.canzoni[id]);
     const done = songs.filter(isStudied).length;
+    const solos = songs.filter(isSolo).length;
     const pct = songs.length ? Math.round((done / songs.length) * 100) : 0;
     const d = parseDate(sc.data);
     const dd = daysTo(sc.data);
@@ -219,7 +261,7 @@
             <div class="countdown ${dd < 0 ? "past" : dd <= 3 ? "soon" : ""}">${esc(countdown(sc.data))}</div>
           </div>
           <div class="progress-wrap">
-            <div class="progress-label"><span>${done} di ${songs.length} studiate</span><span>${pct}%</span></div>
+            <div class="progress-label"><span>${done} di ${songs.length} studiate${solos ? ` · <span class="solo-count">★ solista in ${solos}</span>` : ""}</span><span>${pct}%</span></div>
             <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
           </div>
         </section>
@@ -248,46 +290,65 @@
       </header>`;
   }
 
+  /* Select della traccia (usata nella scheda e nella vista testo) */
+  function trackSelect(id, ch) {
+    const song = D.canzoni[id];
+    const t = ch.track;
+    const defId = ch.def && ch.def.track ? ch.def.track.id : null;
+    return `
+      <label class="track-select" style="--c:${trackColor(t)}">
+        <span class="dot"></span>
+        <select data-select="${id}" aria-label="Traccia per ${esc(song.titolo)}">
+          ${song.tracce.map((x) => `<option value="${x.id}" ${x.id === t.id ? "selected" : ""}>${esc(x.nome)}${x.id === defId ? " ✓" : ""}</option>`).join("")}
+        </select>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </label>`;
+  }
+
+  function soloButton(id) {
+    const on = isSolo(id);
+    return `<button class="solo-btn ${on ? "on" : ""}" data-solo="${id}" aria-pressed="${on}">
+      <svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.7 1.6-7L2 9.3l7.1-.6L12 2l2.9 6.7 7.1.6-5.4 4.7 1.6 7z"/></svg>
+      <span>${on ? "Sono solista" : "Solista?"}</span>
+    </button>`;
+  }
+
+  function materialLinks(id, song) {
+    const mats = song.materiali || [];
+    return `
+      ${mats.map((m, k) => `<button class="lyr-btn" data-lyrics="${id}" data-mat="${k}">
+        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5M9 12h8M9 15.5h8M9 19h5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>${esc(m.nome)}</button>`).join("")}
+      ${song.cartella ? `<a class="folder-link" href="${folderUrl(song.cartella)}" target="_blank" rel="noopener">Drive ↗</a>` : ""}`;
+  }
+
   function songCard(id, i) {
     const song = D.canzoni[id];
     const ch = chosenTrack(id);
     const t = ch.track;
     const studied = isStudied(id);
-    if (!t) return emptyCard(id, song, i, studied);
+    const solo = isSolo(id);
     const col = trackColor(t);
 
-    let hint = "";
-    if (ch.why === "voce") hint = "la tua voce";
-    else if (ch.why === "eccezione") hint = "la tua parte in questo brano";
-    else if (ch.why === "ripiego") hint = "non c'è la traccia della tua sezione";
-    else if (ch.why === "generica") hint = "traccia unica per tutti";
-    else if (ch.why === "assente") hint = "nessuna traccia per la tua sezione";
-    else if (ch.why === "scelta") hint = "scelta da te";
-
     return `
-      <li class="song card ${studied ? "studied" : ""}" data-song="${id}" style="--c:${col}">
+      <li class="song card ${studied ? "studied" : ""} ${t ? "" : "empty"} ${solo ? "is-solo" : ""}" data-song="${id}" style="--c:${col}">
         <div class="song-head">
           <span class="song-num">${String(i + 1).padStart(2, "0")}</span>
           <div class="song-title-wrap">
-            <h2 class="song-title">${esc(song.titolo)}</h2>
+            <h2 class="song-title">${esc(song.titolo)}${solo ? ` <span class="solo-badge" title="Sei solista">★</span>` : ""}</h2>
             <div class="song-meta">
-              <span class="pill" style="--c:${col}"><span class="dot"></span>${esc(t.nome)}</span>
-              <span class="hint">${esc(hint)}</span>
+              <span class="hint">${t ? esc(hintFor(ch)) : "Traccia audio non ancora disponibile sul Drive"}</span>
               ${ch.why === "scelta" ? `<button class="link-btn small" data-reset="${id}">ripristina ${esc(ch.def.track.nome)}</button>` : ""}
             </div>
           </div>
-          <button class="song-play" data-play="${id}" data-track="${t.id}" aria-label="Riproduci ${esc(song.titolo)}">
+          ${t ? `<button class="song-play" data-play="${id}" data-track="${t.id}" aria-label="Riproduci ${esc(song.titolo)}">
             <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-            <span class="eq"><i></i><i></i><i></i></span>
-          </button>
+          </button>` : ""}
         </div>
 
-        <div class="tracks" role="radiogroup" aria-label="Tracce disponibili">
-          ${song.tracce.map((x) => `
-            <button class="track ${x.id === t.id ? "active" : ""}" data-pick="${id}" data-track="${x.id}" style="--c:${trackColor(x)}" role="radio" aria-checked="${x.id === t.id}">
-              <span class="dot"></span>${esc(x.nome)}
-            </button>`).join("")}
+        <div class="song-controls">
+          ${t ? trackSelect(id, ch) : ""}
+          ${soloButton(id)}
         </div>
 
         <div class="song-foot">
@@ -296,36 +357,42 @@
             <span class="box"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>
             <span>Studiata</span>
           </label>
-          <div class="links">
-            ${(song.materiali || []).map((m) => `<a href="${fileUrl(m.id)}" target="_blank" rel="noopener">${esc(m.nome)}</a>`).join("")}
-            ${song.cartella ? `<a href="${folderUrl(song.cartella)}" target="_blank" rel="noopener">Cartella ↗</a>` : ""}
-          </div>
+          <div class="links">${materialLinks(id, song)}</div>
         </div>
       </li>`;
   }
 
-  function emptyCard(id, song, i, studied) {
-    return `
-      <li class="song card empty ${studied ? "studied" : ""}" data-song="${id}" style="--c:#6d687c">
-        <div class="song-head">
-          <span class="song-num">${String(i + 1).padStart(2, "0")}</span>
-          <div class="song-title-wrap">
-            <h2 class="song-title">${esc(song.titolo)}</h2>
-            <div class="song-meta"><span class="hint">Traccia audio non ancora disponibile sul Drive</span></div>
+  /* ---------- Vista testo + player ---------- */
+  function renderLyrics(id) {
+    const song = D.canzoni[id];
+    const mats = song.materiali || [];
+    if (lyricsMat >= mats.length) lyricsMat = 0;
+    const m = mats[lyricsMat];
+    const ch = chosenTrack(id);
+    const t = ch.track;
+
+    // prepara il player con la traccia di questa canzone (senza farla partire da sola)
+    if (t && (!now || now.songId !== id)) loadTrack(id, t, { autoplay: false });
+
+    app.innerHTML = `
+      <main class="lyrics">
+        <header class="lyrics-bar">
+          <button class="back-btn" data-action="back" aria-label="Torna alla scaletta">
+            <svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+          </button>
+          <div class="lyrics-title">
+            <h1>${esc(song.titolo)}${isSolo(id) ? ` <span class="solo-badge">★</span>` : ""}</h1>
+            <span class="hint">${t ? esc(hintFor(ch)) : "Nessuna traccia audio per ora"}</span>
           </div>
+          ${t ? trackSelect(id, ch) : ""}
+        </header>
+        ${mats.length > 1 ? `<nav class="mat-tabs">${mats.map((x, k) => `<button class="mat-tab ${k === lyricsMat ? "active" : ""}" data-mat-tab="${k}">${esc(x.nome)}</button>`).join("")}</nav>` : ""}
+        <div class="lyrics-frame">
+          <div class="frame-loading">Carico ${esc(m.nome.toLowerCase())}…</div>
+          <iframe src="${previewUrl(m.id)}" title="${esc(m.nome)} — ${esc(song.titolo)}" allow="autoplay"></iframe>
         </div>
-        <div class="song-foot">
-          <label class="check">
-            <input type="checkbox" data-studied="${id}" ${studied ? "checked" : ""}>
-            <span class="box"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>
-            <span>Studiata</span>
-          </label>
-          <div class="links">
-            ${(song.materiali || []).map((m) => `<a href="${fileUrl(m.id)}" target="_blank" rel="noopener">${esc(m.nome)}</a>`).join("")}
-            ${song.cartella ? `<a href="${folderUrl(song.cartella)}" target="_blank" rel="noopener">Cartella ↗</a>` : ""}
-          </div>
-        </div>
-      </li>`;
+        <div class="lyrics-foot"><a href="${fileUrl(m.id)}" target="_blank" rel="noopener">Apri in Drive ↗</a></div>
+      </main>`;
   }
 
   /* ---------- Profilo ---------- */
@@ -347,7 +414,7 @@
         ${exc.length ? `
           <p class="muted">Parti diverse già impostate:</p>
           <ul class="exc">${exc.map(([id, val]) => `<li><b>${esc(D.canzoni[id].titolo)}</b> → ${esc(SEZ[val] ? SEZ[val].nome : (D.canzoni[id].tracce.find((t) => t.id === val) || {}).nome || val)}</li>`).join("")}</ul>` : ""}
-        <p class="muted small">Per un singolo brano puoi sempre scegliere un'altra traccia direttamente dalla scheda della canzone.</p>
+        <p class="muted small">Per un singolo brano puoi sempre scegliere un'altra traccia, o segnarti come solista, direttamente dalla scheda della canzone.</p>
         <div class="sheet-actions">
           <button class="btn ghost" data-action="reset-choices">Azzera le mie scelte</button>
           <button class="btn" data-action="logout">Cambia persona</button>
@@ -370,13 +437,26 @@
     if (ds.guest) { S.utente = null; S.ospiteVoce = ds.guest; save(); guestMode = false; render(); return; }
     if (ds.scaletta) { currentScaletta = ds.scaletta; history.replaceState(null, "", "#" + ds.scaletta); render(); return; }
     if (ds.play) { playSong(ds.play, ds.track); return; }
-    if (ds.pick) {
-      setChoice(ds.pick, ds.track);
+    if (ds.solo) {
+      const wasPlayingThis = now && now.songId === ds.solo && !audio.paused;
+      toggleSolo(ds.solo);
       render();
-      playSong(ds.pick, ds.track, true);
+      if (now && now.songId === ds.solo) switchTrack(ds.solo, chosenTrack(ds.solo).track, wasPlayingThis);
       return;
     }
-    if (ds.reset) { delete (S.scelte[userKey()] || {})[ds.reset]; save(); render(); return; }
+    if (ds.lyrics) {
+      lyricsMat = Number(ds.mat) || 0;
+      openedFromApp = true;
+      listScroll = window.scrollY;
+      location.hash = "testo-" + ds.lyrics;
+      return;
+    }
+    if (ds.matTab) { lyricsMat = Number(ds.matTab); render(); return; }
+    if (ds.reset) {
+      delete (S.scelte[userKey()] || {})[ds.reset]; save(); render();
+      if (now && now.songId === ds.reset) switchTrack(ds.reset, chosenTrack(ds.reset).track, !audio.paused);
+      return;
+    }
     if (ds.voice) {
       const p = person();
       const base = p ? p.voce : S.ospiteVoce;
@@ -389,9 +469,10 @@
       case "guest-cancel": guestMode = false; renderLogin(); break;
       case "profile": sheetOpen = true; render(); break;
       case "close-sheet": sheetOpen = false; render(); break;
+      case "back": goBack(); break;
       case "logout": sheetOpen = false; S.utente = null; S.ospiteVoce = null; save(); stop(); render(); break;
       case "reset-choices":
-        if (confirmReset()) { delete S.scelte[userKey()]; delete S.voceOverride[userKey()]; save(); sheetOpen = false; render(); }
+        if (confirmReset()) { delete S.scelte[userKey()]; delete S.voceOverride[userKey()]; delete S.solista[userKey()]; save(); sheetOpen = false; render(); }
         break;
     }
   });
@@ -402,16 +483,41 @@
     return false;
   }
 
+  let listScroll = 0;
+  function goBack() {
+    if (openedFromApp) { openedFromApp = false; history.back(); }
+    else location.hash = currentScaletta || "";
+  }
+
   app.addEventListener("change", (e) => {
-    const id = e.target.dataset.studied;
-    if (id) { toggleStudied(id); render(); }
+    const ds = e.target.dataset;
+    if (ds.studied) { toggleStudied(ds.studied); render(); return; }
+    if (ds.select) {
+      const id = ds.select;
+      const song = D.canzoni[id];
+      const t = song.tracce.find((x) => x.id === e.target.value);
+      const wasPlayingThis = now && now.songId === id && !audio.paused;
+      setChoice(id, t.id);
+      render();
+      if (now && now.songId === id) switchTrack(id, t, wasPlayingThis);
+    }
   });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && sheetOpen) { sheetOpen = false; render(); }
-    if (e.code === "Space" && !player.hidden && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !document.activeElement.closest("button")) {
+    else if (e.key === "Escape" && lyricsSong()) goBack();
+    if (e.code === "Space" && !player.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.closest("button")) {
       e.preventDefault(); togglePlay();
     }
+  });
+
+  window.addEventListener("hashchange", () => {
+    const h = hashName();
+    if (scalette.some((s) => s.data === h)) currentScaletta = h;
+    const wasLyrics = document.body.classList.contains("lyrics-mode");
+    render();
+    if (lyricsSong()) scrollTo(0, 0);
+    else if (wasLyrics) requestAnimationFrame(() => scrollTo(0, listScroll));
   });
 
   /* ======================================================================
@@ -424,18 +530,33 @@
   let now = null; // { songId, trackId }
   let seeking = false;
 
+  // tiene lo spazio in fondo alla pagina uguale all'altezza reale del player
+  if ("ResizeObserver" in window) {
+    const playerRO = new ResizeObserver(() => document.body.style.setProperty("--player-h", player.offsetHeight + "px"));
+    playerRO.observe(player);
+  }
+
   audio.playbackRate = S.velocita || 1;
   $("#p-speed").textContent = fmtSpeed(audio.playbackRate);
 
-  function playSong(songId, trackId, forceRestart) {
+  function playSong(songId, trackId) {
     const song = D.canzoni[songId];
     const t = song.tracce.find((x) => x.id === trackId) || chosenTrack(songId).track;
-    if (now && now.trackId === t.id && !forceRestart) { togglePlay(); return; }
-    if (now && now.trackId === t.id && forceRestart) { return; }
+    if (!t) return;
+    if (now && now.trackId === t.id && !fallback.innerHTML) { togglePlay(); return; }
+    loadTrack(songId, t, { autoplay: true });
+  }
 
-    // se cambio traccia nella stessa canzone, provo a mantenere il punto
+  // cambia traccia nella stessa canzone mantenendo il punto
+  function switchTrack(songId, t, autoplay) {
+    if (!t || (now && now.trackId === t.id)) return;
     const keepAt = now && now.songId === songId && !audio.error ? audio.currentTime : 0;
+    loadTrack(songId, t, { autoplay, keepAt });
+  }
 
+  function loadTrack(songId, t, opts) {
+    const o = opts || {};
+    const song = D.canzoni[songId];
     now = { songId, trackId: t.id };
     fallback.hidden = true; fallback.innerHTML = "";
     player.hidden = false;
@@ -444,20 +565,23 @@
     $("#p-sub").textContent = t.nome;
     $("#p-dot").style.background = trackColor(t);
     player.style.setProperty("--c", trackColor(t));
-    seek.value = 0; $("#p-time").textContent = "0:00";
+    seek.value = 0; seek.style.setProperty("--p", "0%");
+    $("#p-time").textContent = "0:00";
+    player.classList.remove("playing");
 
-    player.classList.add("loading");
     audio.src = audioUrl(t.id);
     audio.playbackRate = S.velocita || 1;
-    if (keepAt) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = keepAt; } catch (e) {} }, { once: true });
-    audio.play().catch(() => {});
+    if (o.keepAt) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = o.keepAt; } catch (e) {} }, { once: true });
+    if (o.autoplay) { player.classList.add("loading"); audio.play().catch(() => player.classList.remove("loading")); }
+    else { player.classList.remove("loading"); audio.load(); }
     setMediaSession(song, t);
     syncPlayingMarks();
   }
 
   function togglePlay() {
     if (!now) return;
-    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+    if (audio.paused) { player.classList.add("loading"); audio.play().catch(() => player.classList.remove("loading")); }
+    else audio.pause();
   }
   function stop() {
     audio.pause(); audio.removeAttribute("src"); audio.load();
@@ -476,10 +600,11 @@
   }
 
   audio.addEventListener("playing", () => { player.classList.remove("loading"); player.classList.add("playing"); syncPlayingMarks(); });
-  audio.addEventListener("waiting", () => player.classList.add("loading"));
-  audio.addEventListener("pause", () => { player.classList.remove("playing"); syncPlayingMarks(); });
+  audio.addEventListener("waiting", () => { if (!audio.paused) player.classList.add("loading"); });
+  audio.addEventListener("pause", () => { player.classList.remove("playing", "loading"); syncPlayingMarks(); });
   audio.addEventListener("ended", () => { player.classList.remove("playing"); syncPlayingMarks(); });
   audio.addEventListener("error", () => { if (audio.getAttribute("src")) showFallback(); });
+  audio.addEventListener("loadedmetadata", () => { $("#p-time").textContent = "0:00 / " + fmtTime(audio.duration); });
   audio.addEventListener("timeupdate", () => {
     if (!audio.duration || seeking) return;
     seek.value = Math.round((audio.currentTime / audio.duration) * 1000);
@@ -517,7 +642,7 @@
   function syncPlayingMarks() {
     document.querySelectorAll(".song").forEach((li) => {
       const btn = li.querySelector(".song-play");
-      const isNow = now && now.songId === li.dataset.song && btn && btn.dataset.track === now.trackId;
+      const isNow = now && btn && now.songId === li.dataset.song && btn.dataset.track === now.trackId;
       li.classList.toggle("now", !!isNow);
       li.classList.toggle("is-playing", !!(isNow && !audio.paused));
     });
@@ -536,8 +661,6 @@
 
   function fmtTime(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function fmtSpeed(r) { return (r === 1 ? "1" : String(r).replace(".", ",")) + "×"; }
-
-  window.addEventListener("hashchange", () => { currentScaletta = defaultScaletta(); render(); });
 
   render();
 })();
