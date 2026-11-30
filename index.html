@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110e10">
+  <title>OnStage Modern Choir · Playlist</title>
+  <link rel="icon" type="image/png" href="assets/mark.png">
+  <link rel="apple-touch-icon" href="assets/mark.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Player fisso in basso -->
+  <div id="player" class="player" hidden>
+    <div class="player-progress"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posizione"></div>
+    <div class="player-row">
+      <div class="player-info">
+        <span id="p-dot" class="dot"></span>
+        <div class="player-text">
+          <div id="p-title" class="p-title"></div>
+          <div id="p-sub" class="p-sub"></div>
+        </div>
+      </div>
+      <div class="player-controls">
+        <button id="p-back" class="icon-btn" aria-label="Indietro 10 secondi">
+          <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">10</text></svg>
+        </button>
+        <button id="p-play" class="play-btn" aria-label="Play/pausa">
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          <span class="spinner"></span>
+        </button>
+        <button id="p-fwd" class="icon-btn" aria-label="Avanti 10 secondi">
+          <svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">10</text></svg>
+        </button>
+      </div>
+      <div class="player-extra">
+        <span id="p-time" class="p-time">0:00</span>
+        <button id="p-speed" class="speed-btn" aria-label="Velocità">1×</button>
+        <button id="p-loop" class="speed-btn" aria-label="Ripeti">
+          <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="p-fallback" class="player-fallback" hidden></div>
+  </div>
+
+  <audio id="audio" preload="none"></audio>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
