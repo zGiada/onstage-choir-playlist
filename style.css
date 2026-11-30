@@ -319,7 +319,7 @@ svg { fill: currentColor; }
 .player.drive-mode .player-row { display: flex; padding-top: 12px; padding-right: 52px; }
 .player.drive-mode .player-info { grid-area: auto; }
 .player-fallback { padding: 0 12px 10px; }
-.fb-frame { border-radius: 14px; overflow: hidden; background: #202124; }
+.fb-frame { height: 82px; border-radius: 14px; overflow: hidden; background: #202124; }
 .fb-frame iframe { display: block; width: 100%; height: 150px; border: 0; }
 .fb-text { font-size: 0.75rem; color: var(--faint); margin-top: 6px; text-align: right; }
 .fb-text a { color: var(--muted); }
@@ -404,10 +404,14 @@ body.has-player .lyrics { --pb: calc(var(--player-h, 110px) + 10px); }
 .mat-tabs { display: flex; gap: 6px; }
 .mat-tab { padding: 7px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; color: var(--muted); background: var(--card); border: 1px solid var(--card-b); }
 .mat-tab.active { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
-.lyrics-frame { position: relative; flex: 1; min-height: 240px; border-radius: 18px; overflow: hidden; background: #f4f2f3; border: 1px solid var(--card-b); }
-.lyrics-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lyrics-frame { --z: 1; position: relative; flex: 1; min-height: 240px; border-radius: 18px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; background: #f4f2f3; border: 1px solid var(--card-b); }
+.lyrics-frame iframe { position: absolute; left: 0; top: 0; width: calc(100% * var(--z)); height: 100%; border: 0; }
 .frame-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #8a8287; font-size: 0.9rem; }
-.lyrics-foot { text-align: right; font-size: 0.78rem; }
+.lyrics-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.78rem; }
+.zoom { display: inline-flex; align-items: center; border-radius: 12px; background: var(--card); border: 1px solid var(--card-b); overflow: hidden; }
+.zoom button { width: 40px; height: 34px; font-size: 1.2rem; font-weight: 600; color: var(--text); }
+.zoom button:hover { background: rgba(255, 255, 255, 0.08); }
+.zoom-val { min-width: 48px; text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lyrics-foot a { color: var(--faint); }
 
 @media (max-width: 560px) {

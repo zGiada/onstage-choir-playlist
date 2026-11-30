@@ -71,7 +71,20 @@ Per ogni canzone, in quest'ordine:
 - **Testo + audio:** toccando "Testo", "Partitura" o "Accordi" si apre una pagina con il PDF del Drive e il player sotto. Da lì si può anche cambiare traccia senza perdere il punto.
 - **Studiata:** la casella aggiorna la barra di avanzamento della scaletta.
 
+## Audio nel sito (per iPhone e per il player completo)
+I browser dell'iPhone non riescono a riprodurre direttamente i file da Drive. Per questo le tracce delle canzoni **presenti nelle scalette** vengono copiate in `audio/` come mp3 leggeri (mono, 96 kbps).
+
+Lo fa da solo il processo automatico `.github/workflows/sync-audio.yml`, ogni volta che si modifica `data.js`:
+- scarica le tracce nuove, le converte e le salva;
+- toglie quelle delle canzoni che non sono più in nessuna scaletta;
+- aggiorna `audio/manifest.js`, la lista delle tracce disponibili.
+
+Il risultato si vede nella scheda **Actions** della repo. Per rilanciarlo a mano: Actions → "Aggiorna audio delle scalette" → **Run workflow**. Le tracce che non sono ancora state copiate continuano a funzionare con il player di Drive.
+
+⚠️ La repo è pubblica, quindi anche gli audio copiati sono scaricabili da chiunque la trovi.
+
 ## Da sapere
-- **Audio**: i file restano su Drive e il sito li riproduce direttamente. Se un browser non ci riesce, al loro posto compare il player di Google Drive. I file devono essere condivisi con "Chiunque abbia il link", come lo è già la cartella OMC.
+- **Audio**: si usa prima la copia in `audio/`, poi Drive. Se nessuna delle due funziona compare il player di Google Drive. I file su Drive devono essere condivisi con "Chiunque abbia il link", come lo è già la cartella OMC.
+- **Zoom**: nella pagina del testo i pulsanti − e + ingrandiscono il documento (fino al 300%), che poi si scorre di lato.
 - **Velocità**: il pulsante `1×` rallenta a 0,9×, 0,8× e 0,7× senza cambiare l'intonazione. È comodo per imparare i passaggi difficili.
 - **Salvataggio**: le scelte personali (persona, tracce cambiate, canzoni "studiate") sono salvate nel browser del dispositivo. Non passano da un telefono a un computer.

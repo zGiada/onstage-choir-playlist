@@ -1,0 +1,40 @@
+name: Aggiorna audio delle scalette
+
+on:
+  push:
+    branches: [main]
+    paths: [data.js, scripts/sync-audio.mjs, .github/workflows/sync-audio.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-audio
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installa ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Scarica e converte le tracce
+        run: node scripts/sync-audio.mjs
+      - name: Salva nella repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio
+          if git diff --cached --quiet; then
+            echo "Nessuna novità."
+          else
+            git commit -m "Audio aggiornati per le scalette"
+            git pull --rebase origin main
+            git push
+          fi

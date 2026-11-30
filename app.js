@@ -474,12 +474,32 @@
           ${t ? trackSelect(id, ch) : ""}
         </header>
         ${mats.length > 1 ? `<nav class="mat-tabs">${mats.map((x, k) => `<button class="mat-tab ${k === lyricsMat ? "active" : ""}" data-mat-tab="${k}">${esc(x.nome)}</button>`).join("")}</nav>` : ""}
-        <div class="lyrics-frame">
+        <div class="lyrics-frame" style="--z:${zoomLevel()}">
           <div class="frame-loading">Carico ${esc(m.nome.toLowerCase())}…</div>
           <iframe src="${previewUrl(m.id)}" title="${esc(m.nome)} — ${esc(song.titolo)}" allow="autoplay"></iframe>
         </div>
-        <div class="lyrics-foot"><a href="${fileUrl(m.id)}" target="_blank" rel="noopener">Apri in Drive ↗</a></div>
+        <div class="lyrics-foot">
+          <div class="zoom" role="group" aria-label="Zoom del documento">
+            <button data-zoom="-1" aria-label="Riduci">−</button>
+            <span class="zoom-val">${Math.round(zoomLevel() * 100)}%</span>
+            <button data-zoom="1" aria-label="Ingrandisci">+</button>
+          </div>
+          <a href="${fileUrl(m.id)}" target="_blank" rel="noopener">Apri in Drive ↗</a>
+        </div>
       </main>`;
+  }
+
+  const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  const zoomLevel = () => (ZOOMS.includes(S.zoom) ? S.zoom : 1);
+  // cambia lo zoom senza ricaricare il documento: si allarga il riquadro e il visualizzatore di Drive ingrandisce le pagine
+  function setZoom(dir) {
+    const i = ZOOMS.indexOf(zoomLevel());
+    S.zoom = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + dir))];
+    save();
+    const fr = $(".lyrics-frame");
+    if (fr) fr.style.setProperty("--z", S.zoom);
+    const v = $(".zoom-val");
+    if (v) v.textContent = Math.round(S.zoom * 100) + "%";
   }
 
   /* ---------- Profilo ---------- */
@@ -540,6 +560,7 @@
       return;
     }
     if (ds.matTab) { lyricsMat = Number(ds.matTab); render(); return; }
+    if (ds.zoom) { setZoom(Number(ds.zoom)); return; }
     if (ds.reset) {
       delete (S.scelte[userKey()] || {})[ds.reset]; save(); render();
       if (now && now.songId === ds.reset) switchTrack(ds.reset, chosenTrack(ds.reset).track, !audio.paused);
@@ -660,8 +681,7 @@
     $("#p-time").textContent = "0:00";
     player.classList.remove("playing");
 
-    // prova prima l'indirizzo che ha già funzionato su questo dispositivo
-    srcOrder = [goodSource, ...AUDIO_SOURCES.map((_, i) => i).filter((i) => i !== goodSource)];
+    srcList = sourcesFor(t.id);
     srcTry = 0;
     wantPlay = !!o.autoplay;
     pendingSeek = o.keepAt || 0;
@@ -670,12 +690,19 @@
     syncPlayingMarks();
   }
 
-  let srcOrder = [0], srcTry = 0, wantPlay = false, pendingSeek = 0;
+  let srcList = [], srcTry = 0, wantPlay = false, pendingSeek = 0;
   let goodSource = 0;
   try { goodSource = Math.min(AUDIO_SOURCES.length - 1, Math.max(0, Number(localStorage.getItem(STORE_KEY + ":src")) || 0)); } catch (e) {}
 
+  // prima la copia nel sito (audio/<id>.mp3), poi Drive partendo dall'indirizzo che ha già funzionato
+  function sourcesFor(id) {
+    const local = (window.OMC_AUDIO || {})[id] ? [{ url: "audio/" + encodeURIComponent(id) + ".mp3", drive: -1 }] : [];
+    const order = [goodSource, ...AUDIO_SOURCES.map((_, i) => i).filter((i) => i !== goodSource)];
+    return local.concat(order.map((i) => ({ url: AUDIO_SOURCES[i](id), drive: i })));
+  }
+
   function setSource() {
-    audio.src = AUDIO_SOURCES[srcOrder[srcTry]](now.trackId);
+    audio.src = srcList[srcTry].url;
     audio.playbackRate = S.velocita || 1;
     if (wantPlay) { player.classList.add("loading"); audio.play().catch(() => {}); }
     else { player.classList.remove("loading"); audio.load(); }
@@ -712,13 +739,16 @@
   audio.addEventListener("ended", () => { player.classList.remove("playing"); syncPlayingMarks(); });
   audio.addEventListener("error", () => {
     if (!now || !audio.getAttribute("src")) return;
-    if (srcTry < srcOrder.length - 1) { srcTry++; setSource(); }
+    if (srcTry < srcList.length - 1) { srcTry++; setSource(); }
     else showFallback();
   });
   audio.addEventListener("loadeddata", () => {
     // questo indirizzo funziona: lo ricordo per le prossime tracce
-    goodSource = srcOrder[srcTry];
-    try { localStorage.setItem(STORE_KEY + ":src", String(goodSource)); } catch (e) {}
+    const used = srcList[srcTry];
+    if (used && used.drive >= 0) {
+      goodSource = used.drive;
+      try { localStorage.setItem(STORE_KEY + ":src", String(goodSource)); } catch (e) {}
+    }
     if (pendingSeek) { try { audio.currentTime = pendingSeek; } catch (e) {} pendingSeek = 0; }
   });
   audio.addEventListener("loadedmetadata", () => { $("#p-time").textContent = "0:00 / " + fmtTime(audio.duration); });
