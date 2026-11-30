@@ -473,18 +473,20 @@
           </div>
           ${t ? trackSelect(id, ch) : ""}
         </header>
-        ${mats.length > 1 ? `<nav class="mat-tabs">${mats.map((x, k) => `<button class="mat-tab ${k === lyricsMat ? "active" : ""}" data-mat-tab="${k}">${esc(x.nome)}</button>`).join("")}</nav>` : ""}
-        <div class="lyrics-frame" style="--z:${zoomLevel()}">
-          <div class="frame-loading">Carico ${esc(m.nome.toLowerCase())}…</div>
-          <iframe src="${previewUrl(m.id)}" title="${esc(m.nome)} — ${esc(song.titolo)}" allow="autoplay"></iframe>
-        </div>
-        <div class="lyrics-foot">
+        <div class="lyrics-tools">
+          ${mats.length > 1 ? `<nav class="mat-tabs">${mats.map((x, k) => `<button class="mat-tab ${k === lyricsMat ? "active" : ""}" data-mat-tab="${k}">${esc(x.nome)}</button>`).join("")}</nav>` : `<span class="mat-name">${esc(m.nome)}</span>`}
           <div class="zoom" role="group" aria-label="Zoom del documento">
             <button data-zoom="-1" aria-label="Riduci">−</button>
             <span class="zoom-val">${Math.round(zoomLevel() * 100)}%</span>
             <button data-zoom="1" aria-label="Ingrandisci">+</button>
           </div>
-          <a href="${fileUrl(m.id)}" target="_blank" rel="noopener">Apri in Drive ↗</a>
+          <a class="drive-icon" href="${fileUrl(m.id)}" target="_blank" rel="noopener" aria-label="Apri in Drive" title="Apri in Drive">
+            <svg viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v8H3V5z"/></svg>
+          </a>
+        </div>
+        <div class="lyrics-frame" style="--z:${zoomLevel()}">
+          <div class="frame-loading">Carico ${esc(m.nome.toLowerCase())}…</div>
+          <iframe src="${previewUrl(m.id)}" title="${esc(m.nome)} — ${esc(song.titolo)}" allow="autoplay"></iframe>
         </div>
       </main>`;
   }
