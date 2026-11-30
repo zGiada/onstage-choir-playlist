@@ -182,6 +182,8 @@ svg { fill: currentColor; }
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: var(--c); opacity: 0.85;
 }
+.song.empty { opacity: 0.75; }
+.song.empty::before { opacity: 0.3; }
 .song.now { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 8%, var(--card)); }
 
 .song-head { display: flex; align-items: center; gap: 14px; }

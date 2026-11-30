@@ -32,7 +32,8 @@
   /* ---------------- Scelta della traccia ---------------- */
   function defaultTrack(songId) {
     const song = D.canzoni[songId];
-    const tr = song.tracce;
+    const tr = song.tracce || [];
+    if (!tr.length) return { track: null, why: "nessuna" };
     const p = person();
     const exc = p && p.eccezioni && p.eccezioni[songId];
     if (exc) {
@@ -48,20 +49,23 @@
       const t = tr.find((x) => x.voci.includes(alt));
       if (t) return { track: t, why: "ripiego", voce: alt };
     }
-    return { track: tr[0], why: "generica" };
+    const generic = tr.find((t) => !t.voci.length);
+    const hasSections = tr.some((t) => t.voci.length);
+    return { track: generic || tr[0], why: hasSections ? "assente" : "generica" };
   }
   function chosenTrack(songId) {
     const saved = (S.scelte[userKey()] || {})[songId];
     const song = D.canzoni[songId];
-    const t = saved && song.tracce.find((x) => x.id === saved);
+    const t = saved && (song.tracce || []).find((x) => x.id === saved);
     const def = defaultTrack(songId);
-    if (t && t.id !== def.track.id) return { track: t, why: "scelta", def };
+    if (t && def.track && t.id !== def.track.id) return { track: t, why: "scelta", def };
     return Object.assign({ def }, def);
   }
   function setChoice(songId, trackId) {
     const k = userKey();
     S.scelte[k] = S.scelte[k] || {};
-    if (defaultTrack(songId).track.id === trackId) delete S.scelte[k][songId];
+    const dt = defaultTrack(songId).track;
+    if (dt && dt.id === trackId) delete S.scelte[k][songId];
     else S.scelte[k][songId] = trackId;
     save();
   }
@@ -249,13 +253,15 @@
     const ch = chosenTrack(id);
     const t = ch.track;
     const studied = isStudied(id);
+    if (!t) return emptyCard(id, song, i, studied);
     const col = trackColor(t);
 
     let hint = "";
     if (ch.why === "voce") hint = "la tua voce";
     else if (ch.why === "eccezione") hint = "la tua parte in questo brano";
     else if (ch.why === "ripiego") hint = "non c'è la traccia della tua sezione";
-    else if (ch.why === "generica") hint = "traccia unica / generica";
+    else if (ch.why === "generica") hint = "traccia unica per tutti";
+    else if (ch.why === "assente") hint = "nessuna traccia per la tua sezione";
     else if (ch.why === "scelta") hint = "scelta da te";
 
     return `
@@ -284,6 +290,30 @@
             </button>`).join("")}
         </div>
 
+        <div class="song-foot">
+          <label class="check">
+            <input type="checkbox" data-studied="${id}" ${studied ? "checked" : ""}>
+            <span class="box"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>
+            <span>Studiata</span>
+          </label>
+          <div class="links">
+            ${(song.materiali || []).map((m) => `<a href="${fileUrl(m.id)}" target="_blank" rel="noopener">${esc(m.nome)}</a>`).join("")}
+            ${song.cartella ? `<a href="${folderUrl(song.cartella)}" target="_blank" rel="noopener">Cartella ↗</a>` : ""}
+          </div>
+        </div>
+      </li>`;
+  }
+
+  function emptyCard(id, song, i, studied) {
+    return `
+      <li class="song card empty ${studied ? "studied" : ""}" data-song="${id}" style="--c:#6d687c">
+        <div class="song-head">
+          <span class="song-num">${String(i + 1).padStart(2, "0")}</span>
+          <div class="song-title-wrap">
+            <h2 class="song-title">${esc(song.titolo)}</h2>
+            <div class="song-meta"><span class="hint">Traccia audio non ancora disponibile sul Drive</span></div>
+          </div>
+        </div>
         <div class="song-foot">
           <label class="check">
             <input type="checkbox" data-studied="${id}" ${studied ? "checked" : ""}>
@@ -346,7 +376,7 @@
       playSong(ds.pick, ds.track, true);
       return;
     }
-    if (ds.reset) { setChoice(ds.reset, defaultTrack(ds.reset).track.id); render(); return; }
+    if (ds.reset) { delete (S.scelte[userKey()] || {})[ds.reset]; save(); render(); return; }
     if (ds.voice) {
       const p = person();
       const base = p ? p.voce : S.ospiteVoce;

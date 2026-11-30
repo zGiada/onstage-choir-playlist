@@ -33,14 +33,19 @@ window.OMC_DATA = {
     {
       data: "2026-12-12",
       titolo: "Concerto del 12 dicembre",
-      nota: "Scaletta di esempio — da aggiornare",
-      canzoni: ["her-mercy", "o-holy-night", "june", "moved", "christmas", "mama"]
+      canzoni: [
+        "spirito-nel-buio", "you-raise-me-up", "you-are-the-reason", "nothing-real-but-love",
+        "santa-claus", "o-holy-night", "moved", "her-mercy", "oh-happy-day", "dreamer",
+        "silent-night", "rockin-around", "next-to-me", "strange", "we-are-the-world"
+      ]
     },
     {
       data: "2026-12-22",
-      titolo: "Concerto di Natale",
-      nota: "Scaletta di esempio — da aggiornare",
-      canzoni: ["oh-happy-day", "everywhere", "youre-so-vain", "we-are-the-world", "silent-night", "spirito-nel-buio", "christmas"]
+      titolo: "Concerto del 22 dicembre",
+      canzoni: [
+        "june", "her-mercy", "moved", "christmas", "youre-so-vain",
+        "everywhere", "tanti-auguri", "mama", "come-together"
+      ]
     }
   ],
 
@@ -218,6 +223,138 @@ window.OMC_DATA = {
         { nome: "Base −3 (Ale)",  id: "14kFYBvYWkoE8sGViaHBspolfnR_qWx6I", voci: [] }
       ],
       materiali: [{ nome: "Testo", id: "1tom3-a1kHruuNLwtnRqbtLxTmhY4GYkw" }]
+    },
+
+    "you-raise-me-up": {
+      titolo: "You Raise Me Up",
+      cartella: "1curi4uoDYHYAdamPeJbPFnIOQd5_0MyU",
+      tracce: [
+        { nome: "Bassi",          id: "1hQlQi60EgSxl9E2xxcFiG7SlC9zEMj8V", voci: ["bassi"] },
+        { nome: "Tenori",         id: "146t4YVbeZZiRoi8HpnEternCWV6Y3JA8", voci: ["tenori"] },
+        { nome: "Contralti",      id: "1KvFsdj5EUzhp-Znbkn7gb0bh9vtZomtC", voci: ["contralti"] },
+        { nome: "Mezzi",          id: "1rypjJ6eQfSnxG18iFBHlZTzTbVNd5P8r", voci: ["mezzi"] },
+        { nome: "Soprani",        id: "1ES3_Q6D1potGtE0aqBXOYArrEUVdQoNZ", voci: ["soprani"] },
+        { nome: "Bassi (soli)",     id: "13YLRrkCxfCPWvwzTW3jO72Vrrf-coXya", voci: [] },
+        { nome: "Tenori (soli)",    id: "1OcZlFsRhuO4ywoyjBbNEb2RzaQkvIHJ8", voci: [] },
+        { nome: "Contralti (soli)", id: "1NTpL6x6EhCbxwuSj9gQxmrjGt9DJuRuu", voci: [] },
+        { nome: "Mezzi (soli)",     id: "1M74LeMLWW5UMvrJowJllMER2ZKazFGlS", voci: [] },
+        { nome: "Soprani (soli)",   id: "1LzEq9lW785PrkX2n4ItnJicSFnhDM0M_", voci: [] },
+        { nome: "Solista",        id: "12ngVUnMKZ8-R35nIKdZjl7RTiXhUUTUr", voci: [] },
+        { nome: "Base",           id: "1z3AUJMnsXi1IJq6_5cFjNdc5DCnAcjQL", voci: [] }
+      ],
+      materiali: [{ nome: "Testo", id: "1L_iixaWeMt9_dJdcMgUR-nUKI3HbZr3f" }]
+    },
+
+    "you-are-the-reason": {
+      titolo: "You Are the Reason",
+      cartella: "1lgZKZAvQExYEXPs11kGpXBztuk_heHzl",
+      tracce: [
+        { nome: "Bassi",     id: "1e_YhrYKjlWHe8l7KVbwOLWHtjAw5W0rZ", voci: ["bassi"] },
+        { nome: "Tenori",    id: "1kM9ca8KYJkTZdXcZ2JNOkxI3Uc5bKjz-", voci: ["tenori"] },
+        { nome: "Contralti", id: "1yavi1D8oW5P8yueAOuQbIzfXeK9dT97h", voci: ["contralti"] },
+        { nome: "Mezzi",     id: "1oOHnksyekNZ_TKCrVPPGqAGGVffE7w0S", voci: ["mezzi"] },
+        { nome: "Soprani",   id: "1mJENKd44CzZqCjzMWaSHx10xO9ujYb_I", voci: ["soprani"] },
+        { nome: "Base",            id: "1vMgV6ehoBUYhcvunT6OQ7QJkPkojQGIm", voci: [] },
+        { nome: "Base donna +1",   id: "1c325eyaSW1vyBbnCYRW0pZ672QRr3XUI", voci: [] }
+      ],
+      materiali: [{ nome: "Testo", id: "1FJIXg2JEsMYoe_TzpvrLNxuCL40FbBtj" }]
+    },
+
+    "nothing-real-but-love": {
+      titolo: "Nothing's Real but Love",
+      cartella: "1VRapVx0VE-Bw8RbIl8vH4yIHboQwzMyi",
+      tracce: [
+        { nome: "Bassi",     id: "1uiua1Kc-YTYU4hMAg2kE5lEVeGA1oS11", voci: ["bassi"] },
+        { nome: "Tenori",    id: "1s114w39yRC3exooIfuvWCLBioJ9wcQX7", voci: ["tenori"] },
+        { nome: "Contralti", id: "1k1-qc-SwNlcadr6G64xAeVJ4qyzGIxeK", voci: ["contralti"] },
+        { nome: "Mezzi",     id: "11TRLlTXpxz3yg-iA137sIkvSdtUXtPe9", voci: ["mezzi"] },
+        { nome: "Soprani",   id: "1NG0zQkEMtiqFh96EVzqeCI2moYCjdDQ4", voci: ["soprani"] },
+        { nome: "Base",      id: "1DlKi_wwG79Mbf6ozCMQNOcAsKr47kauK", voci: [] }
+      ],
+      materiali: [
+        { nome: "Testo", id: "14R_SYBlmwkvJ85AkXVPrqdQjNiS0Unvo" },
+        { nome: "Video", id: "1vkilhvIdAoNhRy469AdCJtuBu8VtTMNO" }
+      ]
+    },
+
+    "santa-claus": {
+      titolo: "Santa Claus Is Coming to Town",
+      cartella: "1hqXLu8I46aj6xisET-F6Sg_LiuQePpVE",
+      tracce: [
+        { nome: "Uomini",        id: "1VHCSzgTf0fg0vrkbKLewO4WVLhE_6HEB", voci: ["bassi", "tenori"] },
+        { nome: "Contralti",     id: "11h8VYLT-QQ7ljZq0-pYND0QZCZvBEz03", voci: ["contralti"] },
+        { nome: "Mezzi",         id: "1YvR1dwIMQ_8Fxx7jFnV8P7AlGio1rbt3", voci: ["mezzi"] },
+        { nome: "Soprani",       id: "1Pq6cxa_dxqzBOe2-rf3jxH8tdpJz-lUq", voci: ["soprani"] },
+        { nome: "Demo",          id: "1wUB1yiOsoEbpuWgckv8CHBr7D2ObcyyD", voci: [] },
+        { nome: "Base per coro", id: "1PyCsvjBXozpLbik_UYksA0w5Xf6czMjh", voci: [] },
+        { nome: "Base",          id: "1sR5zqfcM62HDt9h-YQASCQ8hSqTgO2Tt", voci: [] }
+      ],
+      materiali: [{ nome: "Testo", id: "1NlQY6aCbugKrdvQ5J8jfemrk65kIPPrL" }]
+    },
+
+    "dreamer": {
+      titolo: "Dreamer",
+      cartella: "1yOzFKwu-tjH-Slxz5K0f8fMdUejZNAbx",
+      tracce: [
+        { nome: "Uomini",    id: "1HtsmIIpZyQCl1h_rpnp9mRXenMQ4JL8S", voci: ["bassi", "tenori"] },
+        { nome: "Contralti", id: "1acPsmHUhD3Yecxlaa3nZ0IkeKnIIW8m4", voci: ["contralti"] },
+        { nome: "Mezzi",     id: "1ZQaszS1y1cbo2IzvJNLTfVTF_cIwsKUl", voci: ["mezzi"] },
+        { nome: "Soprani",   id: "1MOMYIN9s-Tju7reASdivDAa74412un7d", voci: ["soprani"] }
+      ],
+      materiali: [{ nome: "Testo", id: "1sys7jKtrqTX6AwjwPWmnqR_DWeAfQz0t" }]
+    },
+
+    "rockin-around": {
+      titolo: "Rockin' Around the Christmas Tree",
+      cartella: "11sZpnrrudbdvu6XJoQkOfqN1LvmxobY9",
+      tracce: [
+        { nome: "Uomini",    id: "1Rple__kmTdD4QAZMyZJ6tgHwvlmq5OuR", voci: ["bassi", "tenori"] },
+        { nome: "Contralti", id: "1W1VuuUFhMDcpzct1439ALT-G6FRLvfUY", voci: ["contralti"] },
+        { nome: "Mezzi",     id: "1Oy8K2hKpzlSEATWsW1ceK25wnRQk9Em0", voci: ["mezzi"] },
+        { nome: "Soprani",   id: "1NFGDSRKuYgeA-vpD8_Jvb3dUCMVdMSGy", voci: ["soprani"] }
+      ],
+      materiali: [{ nome: "Testo", id: "1cmLI2akX0BMPXc9n2I7ESCfkii9RtsxU" }]
+    },
+
+    "next-to-me": {
+      titolo: "Next to Me",
+      cartella: "1w-kiS-ETN0rf6Fq895tVkX0wsFSRft1o",
+      tracce: [
+        { nome: "Bassi",     id: "18usfO-sKiVGaD3b4WG60mCmcto1P0HPO", voci: ["bassi"] },
+        { nome: "Tenori",    id: "1oVYhgcphXEuuH-a1URWMOjT2Fclft8It", voci: ["tenori"] },
+        { nome: "Contralti", id: "1s0dyDC6V2MCo6ceW3quUP5rxgGcwpDsx", voci: ["contralti"] },
+        { nome: "Mezzi",     id: "1tAG3Mcn9IyZy5ZQYzXU5NswBGTr4THVE", voci: ["mezzi"] },
+        { nome: "Soprani",   id: "108uC7jeYyUr1p_1lLI-rbLTbDl47rNwn", voci: ["soprani"] },
+        { nome: "Base −2",   id: "19meuj854-jHRSeq6_RFsKz186G7W7VfG", voci: [] }
+      ],
+      materiali: [{ nome: "Testo", id: "1OlTKsT76kD9gB9cTQM6_HYF0a5vekkGS" }]
+    },
+
+    "strange": {
+      titolo: "Strange",
+      cartella: "1f8VZ85rCV-Mlc7tQrk8u5x6gT_6-Dfa3",
+      tracce: [
+        { nome: "Bassi",             id: "19j09Dvur96sUzxNhXigMNs-edriysGLP", voci: ["bassi"] },
+        { nome: "Contralti + Tenori", id: "1EHUA-utqK6bkqXZtrgtTSoSssi49TqrY", voci: ["contralti", "tenori"] },
+        { nome: "Mezzi",             id: "1dt24HUJs4EsM2X0sMqQ23B17zCmLKYM4", voci: ["mezzi"] },
+        { nome: "Soprani",           id: "1tNEQcwWSPAiVHz6nS2nehpq2d7wSG-nT", voci: ["soprani"] },
+        { nome: "Base",              id: "1S1LnT8y6rjuY17OMtyh-dkDPO9jrXsQj", voci: [] }
+      ],
+      materiali: [{ nome: "Testo", id: "18_5Phdh44DwV0hoRdMJ1bNNDHevMfyM4" }]
+    },
+
+    "come-together": {
+      titolo: "Come Together",
+      cartella: "1BuFSJDXXH-clYYnQ8Swrlaivy_TRPHDl",
+      tracce: [],
+      materiali: [{ nome: "Testo", id: "1ablwmnBlbOIdEOL6PMzA_A2UCNls_Vbw" }]
+    },
+
+    "tanti-auguri": {
+      titolo: "Tanti auguri a tutto il mondo",
+      cartella: "",
+      tracce: [],
+      materiali: []
     }
   }
 };
