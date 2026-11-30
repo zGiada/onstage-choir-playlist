@@ -123,13 +123,12 @@
   }
   const scalette = D.scalette.slice().sort((a, b) => a.data.localeCompare(b.data));
   const hashName = () => decodeURIComponent(location.hash.slice(1));
-  function defaultScaletta() {
-    const h = hashName();
-    if (scalette.some((s) => s.data === h)) return h;
-    const next = scalette.find((s) => daysTo(s.data) >= 0);
-    return (next || scalette[scalette.length - 1] || {}).data;
+  const scalettaFromHash = () => { const h = hashName(); return scalette.some((s) => s.data === h) ? h : null; };
+  let currentScaletta = scalettaFromHash();
+  function navigate(h) {
+    if (h) location.hash = h;
+    else { history.pushState(null, "", location.pathname + location.search); render(); scrollTo(0, 0); }
   }
-  let currentScaletta = defaultScaletta();
 
   /* ---------------- Vista testo: #testo-<id canzone> ---------------- */
   function lyricsSong() {
@@ -157,7 +156,8 @@
     document.body.classList.toggle("lyrics-mode", !!(lid && isLogged()));
     if (!isLogged()) { S.utente = null; renderLogin(); }
     else if (lid) renderLyrics(lid);
-    else renderMain();
+    else if (scalettaFromHash()) renderScaletta(scalettaFromHash());
+    else renderHome();
     syncPlayingMarks();
   }
 
@@ -219,16 +219,100 @@
   }
 
   /* ---------- Vista principale ---------- */
-  function renderMain() {
+  /* ---------- Statistiche ---------- */
+  const upcoming = () => scalette.filter((s) => daysTo(s.data) >= 0);
+  function stats(list) {
+    const ids = [...new Set(list.flatMap((s) => s.canzoni).filter((id) => D.canzoni[id]))];
+    return { total: ids.length, done: ids.filter(isStudied).length, solo: ids.filter(isSolo).length };
+  }
+
+  /* ---------- Home personale ---------- */
+  function renderHome() {
     const p = person();
     const name = p ? p.nome : "Ospite";
     const v = currentVoice();
-    const sc = scalette.find((s) => s.data === currentScaletta) || scalette[0];
+    const next = upcoming();
+    const pool = next.length ? next : scalette;
+    const st = stats(pool);
+    const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+    const R = 46, C = 2 * Math.PI * R;
+    const past = scalette.filter((s) => daysTo(s.data) < 0).reverse();
+    const firstName = name.split(" ")[0];
 
-    if (!sc) {
-      app.innerHTML = `<main class="main">${topbar(name, v)}<p class="muted center">Nessuna scaletta definita in data.js.</p></main>`;
-      return;
-    }
+    app.innerHTML = `
+      <main class="main">
+        ${topbar(name, v)}
+
+        <section class="me-hero card" style="--c:${voiceColor(v)}">
+          <div class="me-hero-id">
+            <span class="avatar big">${esc(initials(name))}</span>
+            <div>
+              <div class="hello">Ciao,</div>
+              <h1 class="me-hero-name">${esc(firstName)}</h1>
+              <button class="voice-chip" data-action="profile"><span class="dot"></span>${esc(SEZ[v] ? SEZ[v].nome : v)}<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button>
+            </div>
+          </div>
+          <div class="me-stats">
+            <div class="ring" role="img" aria-label="${st.done} canzoni studiate su ${st.total}">
+              <svg viewBox="0 0 110 110">
+                <circle cx="55" cy="55" r="${R}" class="ring-bg"/>
+                <circle cx="55" cy="55" r="${R}" class="ring-fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/>
+              </svg>
+              <div class="ring-text"><b>${pct}%</b><span>studiato</span></div>
+            </div>
+            <dl class="nums">
+              <div><dt>Canzoni da studiare</dt><dd>${st.total}</dd></div>
+              <div><dt>Già studiate</dt><dd class="ok">${st.done}</dd></div>
+              <div><dt>Ancora da fare</dt><dd>${st.total - st.done}</dd></div>
+              ${st.solo ? `<div><dt>Da solista</dt><dd class="gold">★ ${st.solo}</dd></div>` : ""}
+            </dl>
+          </div>
+          <p class="me-hero-note">${next.length ? `Conteggio sui prossimi ${next.length === 1 ? "concerto" : next.length + " concerti"}, senza doppioni.` : "Nessun concerto in arrivo: conteggio su tutte le scalette."}</p>
+        </section>
+
+        <h2 class="section-title">Le tue scalette</h2>
+        <div class="sc-list">
+          ${next.map(scalettaCard).join("") || `<p class="muted">Nessuna scaletta in arrivo.</p>`}
+        </div>
+        ${past.length ? `<h2 class="section-title muted">Passate</h2><div class="sc-list past">${past.map(scalettaCard).join("")}</div>` : ""}
+
+        ${footer()}
+      </main>
+      ${sheetOpen ? profileSheet() : ""}`;
+  }
+
+  function scalettaCard(sc) {
+    const st = stats([sc]);
+    const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+    const d = parseDate(sc.data);
+    const dd = daysTo(sc.data);
+    return `
+      <button class="sc-card card ${dd < 0 ? "is-past" : ""}" data-open-scaletta="${sc.data}">
+        <span class="sc-date"><b>${d.getDate()}</b><span>${MESI_BREVI[d.getMonth()]}</span></span>
+        <span class="sc-body">
+          <span class="sc-top"><span class="sc-title">${esc(sc.titolo || "Scaletta")}</span><span class="countdown ${dd < 0 ? "past" : dd <= 3 ? "soon" : ""}">${esc(countdown(sc.data))}</span></span>
+          <span class="sc-meta"><span class="cap">${esc(GIORNI[d.getDay()])}</span> · ${st.total} canzoni${st.solo ? ` · <span class="solo-count">★ ${st.solo}</span>` : ""}</span>
+          <span class="sc-progress"><span class="progress"><span class="progress-bar" style="width:${pct}%"></span></span><span class="sc-count">${st.done}/${st.total}</span></span>
+        </span>
+        <svg class="sc-arrow" viewBox="0 0 24 24"><path d="M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z"/></svg>
+      </button>`;
+  }
+
+  function footer() {
+    return `
+        <footer class="foot">
+          <a href="${folderUrl("1KFqOWWlBx4YM9vbiXUMuuzQ8kL5UaIBT")}" target="_blank" rel="noopener">Cartella completa su Drive ↗</a>
+          <span>·</span><a href="https://www.musiconstage.eu/" target="_blank" rel="noopener">musiconstage.eu ↗</a>
+          <span>·</span><span>Le tue scelte restano salvate su questo dispositivo</span>
+        </footer>`;
+  }
+
+  /* ---------- Scaletta ---------- */
+  function renderScaletta(data) {
+    const p = person();
+    const name = p ? p.nome : "Ospite";
+    const v = currentVoice();
+    const sc = scalette.find((s) => s.data === data);
 
     const songs = sc.canzoni.filter((id) => D.canzoni[id]);
     const done = songs.filter(isStudied).length;
@@ -240,6 +324,8 @@
     app.innerHTML = `
       <main class="main">
         ${topbar(name, v)}
+
+        <button class="crumb" data-action="home"><svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>Le mie scalette</button>
 
         <nav class="tabs" role="tablist">
           ${scalette.map((s) => {
@@ -270,11 +356,7 @@
           ${songs.map((id, i) => songCard(id, i)).join("")}
         </ol>
 
-        <footer class="foot">
-          <a href="${folderUrl("1KFqOWWlBx4YM9vbiXUMuuzQ8kL5UaIBT")}" target="_blank" rel="noopener">Cartella completa su Drive ↗</a>
-          <span>·</span><a href="https://www.musiconstage.eu/" target="_blank" rel="noopener">musiconstage.eu ↗</a>
-          <span>·</span><span>Le tue scelte restano salvate su questo dispositivo</span>
-        </footer>
+        ${footer()}
       </main>
       ${sheetOpen ? profileSheet() : ""}`;
   }
@@ -282,7 +364,7 @@
   function topbar(name, v) {
     return `
       <header class="topbar">
-        <div class="brand">${logo()}<span>OnStage <b>Playlist</b></span></div>
+        <button class="brand" data-action="home" aria-label="Home">${logo()}<span>OnStage <b>Playlist</b></span></button>
         <button class="me" data-action="profile" style="--c:${voiceColor(v)}" aria-label="Profilo">
           <span class="me-text"><span class="me-name">${esc(name)}</span><span class="me-voice">${esc(SEZ[v] ? SEZ[v].nome : v)}</span></span>
           <span class="avatar">${esc(initials(name))}</span>
@@ -436,6 +518,7 @@
     if (ds.person) { S.utente = ds.person; S.ospiteVoce = null; save(); render(); scrollTo(0, 0); return; }
     if (ds.guest) { S.utente = null; S.ospiteVoce = ds.guest; save(); guestMode = false; render(); return; }
     if (ds.scaletta) { currentScaletta = ds.scaletta; history.replaceState(null, "", "#" + ds.scaletta); render(); return; }
+    if (ds.openScaletta) { homeScroll = window.scrollY; navigate(ds.openScaletta); scrollTo(0, 0); return; }
     if (ds.play) { playSong(ds.play, ds.track); return; }
     if (ds.solo) {
       const wasPlayingThis = now && now.songId === ds.solo && !audio.paused;
@@ -470,6 +553,7 @@
       case "profile": sheetOpen = true; render(); break;
       case "close-sheet": sheetOpen = false; render(); break;
       case "back": goBack(); break;
+      case "home": sheetOpen = false; if (scalettaFromHash() || lyricsSong()) navigate(""); else scrollTo({ top: 0, behavior: "smooth" }); break;
       case "logout": sheetOpen = false; S.utente = null; S.ospiteVoce = null; save(); stop(); render(); break;
       case "reset-choices":
         if (confirmReset()) { delete S.scelte[userKey()]; delete S.voceOverride[userKey()]; delete S.solista[userKey()]; save(); sheetOpen = false; render(); }
@@ -484,9 +568,10 @@
   }
 
   let listScroll = 0;
+  let homeScroll = 0;
   function goBack() {
     if (openedFromApp) { openedFromApp = false; history.back(); }
-    else location.hash = currentScaletta || "";
+    else navigate(currentScaletta || "");
   }
 
   app.addEventListener("change", (e) => {
@@ -512,12 +597,12 @@
   });
 
   window.addEventListener("hashchange", () => {
-    const h = hashName();
-    if (scalette.some((s) => s.data === h)) currentScaletta = h;
+    if (scalettaFromHash()) currentScaletta = scalettaFromHash();
     const wasLyrics = document.body.classList.contains("lyrics-mode");
     render();
     if (lyricsSong()) scrollTo(0, 0);
     else if (wasLyrics) requestAnimationFrame(() => scrollTo(0, listScroll));
+    else if (!scalettaFromHash()) requestAnimationFrame(() => scrollTo(0, homeScroll));
   });
 
   /* ======================================================================
