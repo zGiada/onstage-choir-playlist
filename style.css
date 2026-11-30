@@ -303,10 +303,26 @@ svg { fill: currentColor; }
 .speed-btn svg { width: 18px; height: 18px; }
 .speed-btn.on { color: #120f19; background: var(--c, var(--accent)); }
 
-.player-fallback { padding: 0 14px 12px; }
-.fb-text { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
-.fb-text a { color: var(--text); }
-.player-fallback iframe { width: 100%; height: 64px; border: 0; border-radius: 12px; background: #000; }
+.close-btn {
+  position: absolute; top: 6px; right: 8px; z-index: 2;
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--muted); background: rgba(255, 255, 255, 0.06);
+}
+.close-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
+.close-btn svg { width: 16px; height: 16px; }
+.player-progress { padding-right: 48px !important; }
+
+/* Player di riserva (Google Drive) al posto dei controlli */
+.player.drive-mode .player-progress,
+.player.drive-mode .player-controls,
+.player.drive-mode .player-extra { display: none; }
+.player.drive-mode .player-row { display: flex; padding-top: 12px; padding-right: 52px; }
+.player.drive-mode .player-info { grid-area: auto; }
+.player-fallback { padding: 0 12px 10px; }
+.fb-frame { border-radius: 14px; overflow: hidden; background: #202124; }
+.fb-frame iframe { display: block; width: 100%; height: 112px; border: 0; }
+.fb-text { font-size: 0.75rem; color: var(--faint); margin-top: 6px; text-align: right; }
+.fb-text a { color: var(--muted); }
 
 /* ---------------- Mobile ---------------- */
 @media (max-width: 560px) {

@@ -141,7 +141,12 @@
   let openedFromApp = false;
 
   /* ---------------- Drive ---------------- */
-  const audioUrl = (id) => "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id);
+  // Indirizzi diversi per leggere lo stesso file: alcuni browser (es. iPhone) ne accettano solo alcuni
+  const AUDIO_SOURCES = [
+    (id) => "https://drive.usercontent.google.com/download?id=" + encodeURIComponent(id) + "&export=download",
+    (id) => "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id),
+    (id) => "https://docs.google.com/uc?export=open&id=" + encodeURIComponent(id)
+  ];
   const previewUrl = (id) => "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/preview";
   const fileUrl = (id) => "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
   const folderUrl = (id) => "https://drive.google.com/drive/folders/" + encodeURIComponent(id);
@@ -628,7 +633,7 @@
     const song = D.canzoni[songId];
     const t = song.tracce.find((x) => x.id === trackId) || chosenTrack(songId).track;
     if (!t) return;
-    if (now && now.trackId === t.id && !fallback.innerHTML) { togglePlay(); return; }
+    if (now && now.trackId === t.id) { if (!player.classList.contains("drive-mode")) togglePlay(); return; }
     loadTrack(songId, t, { autoplay: true });
   }
 
@@ -644,6 +649,7 @@
     const song = D.canzoni[songId];
     now = { songId, trackId: t.id };
     fallback.hidden = true; fallback.innerHTML = "";
+    player.classList.remove("drive-mode");
     player.hidden = false;
     document.body.classList.add("has-player");
     $("#p-title").textContent = song.titolo;
@@ -654,33 +660,49 @@
     $("#p-time").textContent = "0:00";
     player.classList.remove("playing");
 
-    audio.src = audioUrl(t.id);
-    audio.playbackRate = S.velocita || 1;
-    if (o.keepAt) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = o.keepAt; } catch (e) {} }, { once: true });
-    if (o.autoplay) { player.classList.add("loading"); audio.play().catch(() => player.classList.remove("loading")); }
-    else { player.classList.remove("loading"); audio.load(); }
+    // prova prima l'indirizzo che ha già funzionato su questo dispositivo
+    srcOrder = [goodSource, ...AUDIO_SOURCES.map((_, i) => i).filter((i) => i !== goodSource)];
+    srcTry = 0;
+    wantPlay = !!o.autoplay;
+    pendingSeek = o.keepAt || 0;
+    setSource();
     setMediaSession(song, t);
     syncPlayingMarks();
   }
 
+  let srcOrder = [0], srcTry = 0, wantPlay = false, pendingSeek = 0;
+  let goodSource = 0;
+  try { goodSource = Math.min(AUDIO_SOURCES.length - 1, Math.max(0, Number(localStorage.getItem(STORE_KEY + ":src")) || 0)); } catch (e) {}
+
+  function setSource() {
+    audio.src = AUDIO_SOURCES[srcOrder[srcTry]](now.trackId);
+    audio.playbackRate = S.velocita || 1;
+    if (wantPlay) { player.classList.add("loading"); audio.play().catch(() => {}); }
+    else { player.classList.remove("loading"); audio.load(); }
+  }
+
   function togglePlay() {
-    if (!now) return;
-    if (audio.paused) { player.classList.add("loading"); audio.play().catch(() => player.classList.remove("loading")); }
-    else audio.pause();
+    if (!now || player.classList.contains("drive-mode")) return;
+    if (audio.paused) { wantPlay = true; player.classList.add("loading"); audio.play().catch(() => player.classList.remove("loading")); }
+    else { wantPlay = false; audio.pause(); }
   }
   function stop() {
     audio.pause(); audio.removeAttribute("src"); audio.load();
+    fallback.hidden = true; fallback.innerHTML = "";
+    player.classList.remove("drive-mode", "playing", "loading");
     now = null; player.hidden = true; document.body.classList.remove("has-player");
+    syncPlayingMarks();
   }
 
   function showFallback() {
     if (!now) return;
     player.classList.remove("loading", "playing");
+    player.classList.add("drive-mode");
+    audio.removeAttribute("src");
     fallback.hidden = false;
     fallback.innerHTML = `
-      <div class="fb-text">Il browser non riesce a leggere il file direttamente: uso il player di Google Drive.
-        <a href="${fileUrl(now.trackId)}" target="_blank" rel="noopener">Apri in Drive ↗</a></div>
-      <iframe src="${previewUrl(now.trackId)}" allow="autoplay" title="Player Google Drive"></iframe>`;
+      <div class="fb-frame"><iframe src="${previewUrl(now.trackId)}" allow="autoplay" title="Player Google Drive"></iframe></div>
+      <div class="fb-text">Player di Google Drive · <a href="${fileUrl(now.trackId)}" target="_blank" rel="noopener">apri in Drive ↗</a></div>`;
     syncPlayingMarks();
   }
 
@@ -688,7 +710,17 @@
   audio.addEventListener("waiting", () => { if (!audio.paused) player.classList.add("loading"); });
   audio.addEventListener("pause", () => { player.classList.remove("playing", "loading"); syncPlayingMarks(); });
   audio.addEventListener("ended", () => { player.classList.remove("playing"); syncPlayingMarks(); });
-  audio.addEventListener("error", () => { if (audio.getAttribute("src")) showFallback(); });
+  audio.addEventListener("error", () => {
+    if (!now || !audio.getAttribute("src")) return;
+    if (srcTry < srcOrder.length - 1) { srcTry++; setSource(); }
+    else showFallback();
+  });
+  audio.addEventListener("loadeddata", () => {
+    // questo indirizzo funziona: lo ricordo per le prossime tracce
+    goodSource = srcOrder[srcTry];
+    try { localStorage.setItem(STORE_KEY + ":src", String(goodSource)); } catch (e) {}
+    if (pendingSeek) { try { audio.currentTime = pendingSeek; } catch (e) {} pendingSeek = 0; }
+  });
   audio.addEventListener("loadedmetadata", () => { $("#p-time").textContent = "0:00 / " + fmtTime(audio.duration); });
   audio.addEventListener("timeupdate", () => {
     if (!audio.duration || seeking) return;
@@ -708,6 +740,7 @@
   });
 
   $("#p-play").addEventListener("click", togglePlay);
+  $("#p-close").addEventListener("click", stop);
   $("#p-back").addEventListener("click", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
   $("#p-fwd").addEventListener("click", () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); });
   $("#p-speed").addEventListener("click", (e) => {

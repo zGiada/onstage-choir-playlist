@@ -7,13 +7,16 @@
   <title>OnStage Modern Choir · Playlist</title>
   <link rel="icon" type="image/png" href="assets/mark.png">
   <link rel="apple-touch-icon" href="assets/mark.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div id="app"></div>
 
   <!-- Player fisso in basso -->
   <div id="player" class="player" hidden>
+    <button id="p-close" class="close-btn" aria-label="Chiudi il player">
+      <svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z" transform="translate(1.4 0)"/></svg>
+    </button>
     <div class="player-progress"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posizione"></div>
     <div class="player-row">
       <div class="player-info">
@@ -49,7 +52,7 @@
 
   <audio id="audio" preload="none"></audio>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
