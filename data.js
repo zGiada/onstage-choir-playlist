@@ -36,7 +36,8 @@ window.OMC_DATA = {
       canzoni: [
         "spirito-nel-buio", "you-raise-me-up", "you-are-the-reason", "nothing-real-but-love",
         "santa-claus", "o-holy-night", "moved", "her-mercy", "oh-happy-day", "dreamer",
-        "silent-night", "rockin-around", "next-to-me", "strange", "we-are-the-world"
+        "silent-night", "rockin-around", "next-to-me", "strange", "we-are-the-world",
+        "christmas"
       ]
     },
     {
